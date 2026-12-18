@@ -1,0 +1,9 @@
+flask>=3.0
+numpy>=1.26
+opencv-python>=4.9
+pillow>=10.1
+scipy>=1.11
+torch>=2.2
+transformers>=4.40,<5
+imageio-ffmpeg>=0.5
+pytest>=8.0

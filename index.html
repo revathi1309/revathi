@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Something made just for you.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="For Revathi &#10047;">
+<meta property="og:description" content="Something made just for you.">
+<meta property="og:url" content="https://govi1208.github.io/RevathiFace/">
+<meta property="og:image" content="https://govi1208.github.io/RevathiFace/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<title>Revathi - Living ASCII Portrait</title>
+<style>
+  @font-face { font-family: "Playfair Display"; font-style: normal; font-weight: 400 900; font-display: swap;
+               src: url("static/webfonts/PlayfairDisplay.ttf") format("truetype"); }
+  @font-face { font-family: "Playfair Display"; font-style: italic; font-weight: 400 900; font-display: swap;
+               src: url("static/webfonts/PlayfairDisplay-Italic.ttf") format("truetype"); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: radial-gradient(ellipse 90% 60% at 50% 24%, #1b2c4d 0%, #0f1a30 52%, #060b16 100%) fixed #060b16; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { font: 500 13px/1.2 "Playfair Display", Georgia, "Times New Roman", serif; font-variant-numeric: lining-nums; color: #f4f4f8;
+         -webkit-user-select: none; user-select: none; }
+
+  /* the portrait owns the whole screen; controls float on top of it */
+  #viewport { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: crosshair; mix-blend-mode: screen; }
+  #viewport.pannable { cursor: grab; }
+  #viewport.panning { cursor: grabbing; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%;
+           transform-origin: 0 0; display: block; }
+  #message { position: fixed; inset: 0; margin: auto; height: max-content; max-width: 34em; padding: 20px;
+             text-align: center; color: #bbb; }
+
+  /* ---------- glass dock ---------- */
+  nav { position: fixed; z-index: 3; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0;
+        display: flex; align-items: center; gap: 6px; padding: 7px; border-radius: 999px; white-space: nowrap;
+        background: linear-gradient(160deg, rgba(232,205,150,.18), rgba(232,200,140,.05));
+        border: 1px solid rgba(232,205,150,.28);
+        box-shadow: 0 12px 40px rgba(2,6,16,.6), inset 0 1px 0 rgba(250,238,205,.32);
+        -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
+  nav[hidden] { display: none; }
+  button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px;
+           padding: 0 17px; border: 1px solid transparent; border-radius: 999px; background: transparent;
+           color: inherit; font: inherit; letter-spacing: .03em; cursor: pointer;
+           transition: background .2s, border-color .2s, transform .12s, box-shadow .2s; }
+  button svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
+               stroke-linecap: round; stroke-linejoin: round; }
+  button:hover { background: rgba(232,205,150,.14); border-color: rgba(232,205,150,.3); }
+  button:active { transform: scale(.94); }
+  button:focus-visible { outline: 2px solid #e6c98e; outline-offset: 2px; }
+  button[aria-pressed="true"] { color: #0f1a30; border-color: rgba(250,236,200,.9);
+           background: linear-gradient(160deg, rgba(250,236,200,.97), rgba(200,160,80,.92));
+           box-shadow: 0 4px 18px rgba(214,170,90,.5), inset 0 1px 0 rgba(255,255,255,.75); }
+  button.icon { width: 42px; padding: 0; }
+  #zoom-reset { min-width: 62px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+  .divider { width: 1px; height: 24px; background: rgba(232,205,150,.28); margin: 0 3px; }
+
+  @media (max-width: 640px) {
+    nav { width: calc(100% - 20px); max-width: 440px; justify-content: space-between; gap: 2px; padding: 6px;
+          border-radius: 26px; }
+    button { flex-direction: column; gap: 3px; min-height: 48px; padding: 4px 6px; border-radius: 18px;
+             font-size: 10px; flex: 1 1 0; }
+    button.icon { width: auto; flex: 0 0 38px; }
+    #zoom-reset { min-width: 0; flex: 0 0 44px; font-size: 11px; }
+    #typography { flex-grow: 1.4; }
+    .divider { margin: 0; }
+  }
+  /* narrow phones: four named buttons need the room taken by the zoom percentage */
+  @media (max-width: 370px) {
+    nav .divider, #zoom-reset { display: none; }
+    button { font-size: 9px; padding: 4px 1px; letter-spacing: 0; }
+    button.icon { flex-basis: 30px; }
+  }
+  @media (max-height: 460px) {
+    nav { bottom: 6px; padding: 4px; }
+    button { min-height: 34px; }
+  }
+
+  /* phones, upright or sideways: the bar is part of the page and the portrait sits on it */
+  @media (max-width: 640px), (max-height: 500px) {
+    nav { left: 0; bottom: 0; translate: none; width: 100%; max-width: none; justify-content: center;
+          border-radius: 0; border-width: 1px 0 0;
+          padding: 6px 8px max(6px, env(safe-area-inset-bottom)); }
+  }
+
+  /* ---------- opening screen and music ---------- */
+  #intro { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center;
+           justify-content: center; gap: clamp(22px, 5.5vh, 48px); padding: 24px; text-align: center; outline: none;
+           background: radial-gradient(ellipse 80% 55% at 50% 30%, #1b2c4d 0%, #0f1a30 52%, #060b16 100%);
+           transition: opacity .9s, visibility .9s; }
+  #intro.tap { cursor: pointer; }
+  #intro[hidden], #music[hidden] { display: none; }
+  #intro.gone { opacity: 0; visibility: hidden; }
+  #intro .head { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #intro .orn { display: flex; align-items: center; gap: 14px; color: #e6c98e; font-size: 15px; }
+  #intro .orn::before, #intro .orn::after { content: ""; width: clamp(34px, 12vw, 64px); height: 1px;
+        background: linear-gradient(90deg, rgba(232,200,140,0), rgba(232,200,140,.7)); }
+  #intro .orn::after { transform: scaleX(-1); }
+  #intro .orn span { display: inline-block; animation: beat 1.9s ease-in-out infinite; }
+  #intro h1 { margin: 0; font: normal 400 clamp(40px, 11vw, 74px)/1.15 "Playfair Display", Georgia, "Times New Roman", serif;
+              color: #fbf6ea; text-shadow: 0 0 34px rgba(230,190,120,.38); letter-spacing: .01em; }
+  #intro .sub { margin: 0; font: italic 400 clamp(15px, 4vw, 19px)/1.3 "Playfair Display", Georgia, "Times New Roman", serif; color: #d8c7a0; }
+  #hint { margin: 10px 0 0; min-height: 1.3em; font-size: 11px; letter-spacing: .36em; text-transform: uppercase;
+          color: #a99a78; transition: color .3s; }
+  #intro.tap #hint { animation: breathe 2.2s ease-in-out infinite; }
+  #hint.bad { color: #ffb4a8; }
+  #hint.good { color: #fbf6ea; }
+  #dots { display: flex; gap: 22px; margin-top: 8px; }
+  #dots i { font-style: normal; font-size: 30px; line-height: 1; color: rgba(232,200,140,.22);
+            transition: color .25s, text-shadow .25s, transform .25s; }
+  #dots i.on { color: #e8c27a; transform: scale(1.18); text-shadow: 0 0 14px rgba(232,180,90,.8); }
+  #dots.bad { animation: shake .45s; }
+  #dots.bad i.on { color: #ffb4a8; text-shadow: 0 0 10px rgba(255,160,140,.6); }
+  #codein { position: fixed; left: 50%; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0;
+            font-size: 16px; caret-color: transparent; }
+  .petals { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; perspective: 700px; }
+  #bgpetals { position: fixed; z-index: 2; opacity: 0; transition: opacity 1.6s; }
+  body.open #bgpetals { opacity: 1; }
+  .petal { position: absolute; top: 0; left: 0; opacity: 0; will-change: transform, opacity;
+           animation: breeze var(--d) linear var(--delay) infinite; }
+  .petal svg { display: block; overflow: visible; filter: drop-shadow(0 2px 5px rgba(2,8,24,.4));
+               animation: flutter var(--fd) ease-in-out var(--fdelay) infinite alternate; }
+  .petal.far svg { filter: blur(1.6px); }
+  @keyframes breeze {
+    0%   { opacity: 0; transform: translate3d(0, -12vh, 0); animation-timing-function: ease-in-out; }
+    8%   { opacity: .95; }
+    25%  { transform: translate3d(var(--x1), 22vh, 0); animation-timing-function: ease-in-out; }
+    50%  { transform: translate3d(var(--x2), 52vh, 0); animation-timing-function: ease-in-out; }
+    75%  { transform: translate3d(var(--x3), 82vh, 0); animation-timing-function: ease-in-out; }
+    92%  { opacity: .9; }
+    100% { opacity: 0; transform: translate3d(var(--x4), 114vh, 0); } }
+  @keyframes flutter {
+    0%   { transform: rotate(var(--r)) rotateX(0deg) rotateY(0deg); }
+    50%  { transform: rotate(calc(var(--r) + 55deg)) rotateX(38deg) rotateY(46deg); }
+    100% { transform: rotate(calc(var(--r) - 35deg)) rotateX(-30deg) rotateY(-42deg); } }
+  @keyframes shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+  @keyframes beat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.22); } 28% { transform: scale(1); }
+                    42% { transform: scale(1.14); } 56% { transform: scale(1); } }
+  @keyframes breathe { 50% { opacity: .35; } }
+  @media (max-height: 560px) {
+    #intro { flex-direction: row; gap: clamp(28px, 8vw, 70px); }
+    #intro h1 { font-size: clamp(32px, 6vw, 48px); }
+  }
+  #music { position: fixed; z-index: 3; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 42px;
+           height: 42px; min-height: 0; padding: 0; border-radius: 50%; }
+  #music[aria-pressed="false"] { border-color: rgba(232,205,150,.3); background: rgba(232,205,150,.1); }
+
+  /* ---------- the letter ---------- */
+  #words { position: fixed; z-index: 5; top: max(12px, env(safe-area-inset-top)); left: 12px; width: 42px;
+           height: 42px; min-height: 0; padding: 0; border-radius: 50%; border-color: rgba(232,205,150,.3);
+           background: rgba(232,205,150,.1); }
+  #words .shut, #words[aria-expanded="true"] .mail { display: none; }
+  #words[aria-expanded="true"] .shut { display: block; }
+  #words[hidden], #letter[hidden] { display: none; }
+  #music { z-index: 5; }
+  #letter { position: fixed; inset: 0; z-index: 4; overflow-y: auto; overscroll-behavior: contain; outline: none;
+            padding: 72px 18px 40px; touch-action: pan-y;
+            background: radial-gradient(ellipse 90% 60% at 50% 24%, #1b2c4d 0%, #0f1a30 52%, #060b16 100%); }
+  #letter article { max-width: 34em; margin: 0 auto; padding: 30px clamp(20px, 6vw, 44px); border-radius: 26px;
+            font-size: 17px; line-height: 1.75; text-align: center; color: #f4ecda; -webkit-user-select: text; user-select: text;
+            background: rgba(8,14,30,.55); box-shadow: 0 0 0 1px rgba(232,205,150,.3), 0 24px 60px rgba(2,4,12,.6); }
+  #letter p { margin: 0 0 1.1em; }
+  #letterpetals { position: fixed; z-index: 1; opacity: .8; }   /* drift over the letter, lightly */
+  #letter p:first-child { font-size: 26px; color: #fbf6ea; }
+  #letter p:last-child { margin-bottom: 0; color: #e6c98e; font-style: italic; }
+
+  /* ---------- touch sparkles ---------- */
+  #sparks { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+  .burst { position: absolute; width: 0; height: 0; }
+  .ripple { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%;
+            background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.34), rgba(255,255,255,.07) 48%,
+                        rgba(240,200,120,.16));
+            border: 1px solid rgba(255,255,255,.45);
+            box-shadow: inset 0 1px 7px rgba(255,255,255,.28), 0 0 14px rgba(240,200,120,.35);
+            -webkit-backdrop-filter: blur(5px) saturate(160%); backdrop-filter: blur(5px) saturate(160%);
+            animation: ripple .9s cubic-bezier(.2,.7,.3,1) forwards; }
+  .star { position: absolute; translate: -50% -50%; overflow: visible; opacity: 0;
+          filter: drop-shadow(0 0 4px rgba(245,210,140,.9)) drop-shadow(0 0 9px rgba(210,160,70,.55));
+          animation: twinkle 1s cubic-bezier(.2,.8,.3,1) forwards; }
+  @keyframes ripple { from { opacity: 1; transform: scale(.25); } to { opacity: 0; transform: scale(1.25); } }
+  @keyframes twinkle {
+    0%   { opacity: 0; transform: scale(.1) rotate(-35deg); }
+    30%  { opacity: 1; transform: scale(1.18) rotate(4deg); }
+    60%  { opacity: 1; transform: scale(.94) rotate(0deg); }
+    100% { opacity: 0; transform: scale(.35) rotate(18deg) translateY(-8px); }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <radialGradient id="gold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="22%" stop-color="#fff1c9"/>
+      <stop offset="55%" stop-color="#e6c98e" stop-opacity=".95"/>
+      <stop offset="100%" stop-color="#c9993f" stop-opacity=".9"/>
+    </radialGradient>
+    <linearGradient id="petalFill" x1="30%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="42%" stop-color="#f7f0e3"/><stop offset="100%" stop-color="#d9cbae"/>
+    </linearGradient>
+    <symbol id="pa" viewBox="0 0 100 100">
+      <path d="M50 97C27 88 9 62 13 34C15 19 28 9 41 11L50 23L59 11C72 9 85 19 87 34C91 62 73 88 50 97Z" fill="url(#petalFill)"/>
+      <path d="M50 92C47 70 49 50 50 28M50 88C38 74 28 58 24 40M50 88C62 74 72 58 76 40" fill="none" stroke="#b3a07a" stroke-opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="34" cy="34" rx="11" ry="7" transform="rotate(-30 34 34)" fill="#fff" fill-opacity=".3"/>
+    </symbol>
+    <symbol id="pb" viewBox="0 0 100 100">
+      <path d="M50 98C30 92 20 66 24 38C26 20 36 8 45 11L50 20L56 10C66 8 77 20 78 38C80 66 70 92 50 98Z" fill="url(#petalFill)"/>
+      <path d="M50 94C48 72 50 50 51 26" fill="none" stroke="#b3a07a" stroke-opacity=".24" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="40" cy="38" rx="8" ry="13" transform="rotate(10 40 38)" fill="#fff" fill-opacity=".28"/>
+    </symbol>
+    <symbol id="pc" viewBox="0 0 100 100">
+      <path d="M6 78C14 38 52 12 94 18C88 52 56 90 6 78Z" fill="url(#petalFill)"/>
+      <path d="M10 76C38 60 62 40 86 22" fill="none" stroke="#b3a07a" stroke-opacity=".26" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="52" cy="38" rx="18" ry="6" transform="rotate(-32 52 38)" fill="#fff" fill-opacity=".3"/>
+    </symbol>
+    <path id="spark" d="M40 0C44 30 55 45 80 50C55 55 44 70 40 100C36 70 25 55 0 50C25 45 36 30 40 0Z"/>
+  </defs>
+</svg>
+
+<div class="petals" id="bgpetals" aria-hidden="true"></div>
+<div id="viewport">
+  <canvas id="stage" aria-label="Animated character portrait of Revathi"></canvas>
+</div>
+<div id="intro" role="dialog" aria-label="Enter the code" tabindex="-1">
+  <div class="petals" id="petals" aria-hidden="true"></div>
+  <div class="head">
+    <div class="orn" aria-hidden="true"><span>&#10047;</span></div>
+    <h1>For Revathi</h1>
+    <p class="sub">made for a dear friend</p>
+    <p id="hint" aria-live="polite">one moment</p>
+    <div id="dots" aria-hidden="true"><i>&#10047;</i><i>&#10047;</i><i>&#10047;</i><i>&#10047;</i></div>
+  </div>
+  <input id="codein" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Code">
+</div>
+<button id="music" aria-label="Music" title="Music" aria-pressed="false" hidden>
+  <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+</button>
+<button id="words" aria-label="A letter for you" title="A letter for you" aria-expanded="false" hidden>
+  <svg class="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.500 6 8.500-6"/></svg>
+  <svg class="shut" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</button>
+<div id="letter" role="dialog" aria-label="A letter for you" tabindex="-1" hidden><article></article><div class="petals" id="letterpetals" aria-hidden="true"></div></div>
+<div id="sparks" aria-hidden="true"></div>
+<p id="message" hidden></p>
+
+<nav id="controls" aria-label="Portrait controls" hidden>
+  <button id="replay">
+    <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Replay
+  </button>
+  <button id="color" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M12 3s6.5 6.6 6.5 11.3a6.5 6.5 0 0 1-13 0C5.500 9.6 12 3 12 3z"/></svg>Color
+  </button>
+  <button id="typography" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></svg>Typography
+  </button>
+  <button id="binary" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M7.5 6c4 0 4 12 0 12s-4-12 0-12zM15 8.5L17.5 6v12"/></svg>Binary
+  </button>
+  <span class="divider"></span>
+  <button id="zoom-out" class="icon" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="zoom-reset" title="Reset zoom" aria-label="Reset zoom">100%</button>
+  <button id="zoom-in" class="icon" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</nav>
+
+<script src="static/js/canvas_renderer.js"></script>
+<script src="portrait-data.locked.js"></script>
+<script src="static/js/music.js"></script>
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const viewport = $("viewport"), canvas = $("stage"), nav = $("controls"), sparks = $("sparks");
+  const intro = $("intro"), music = $("music");
+  const fail = (text) => {
+    $("message").textContent = text;
+    $("message").hidden = false;
+    canvas.hidden = intro.hidden = true;
+  };
+
+  /* ---------- sparkles ---------- */
+  const SVG = "http://www.w3.org/2000/svg";
+  // one large star and two small ones: dx, dy, height, delay
+  const CLUSTER = [[5, -1, 30, 0], [-11, -12, 16, 90], [-6, 12, 17, 160]];
+  function sparkle(x, y) {
+    const burst = document.createElement("div");
+    burst.className = "burst";
+    burst.style.left = x + "px";
+    burst.style.top = y + "px";
+    const ripple = document.createElement("div");
+    ripple.className = "ripple";
+    burst.append(ripple);
+    for (const [dx, dy, size, delay] of CLUSTER) {
+      const star = document.createElementNS(SVG, "svg");
+      star.setAttribute("class", "star");
+      star.setAttribute("viewBox", "0 0 80 100");
+      star.setAttribute("width", size * 0.8);
+      star.setAttribute("height", size);
+      star.style.left = dx + "px";
+      star.style.top = dy + "px";
+      star.style.animationDelay = delay + "ms";
+      const shape = document.createElementNS(SVG, "use");
+      shape.setAttribute("href", "#spark");
+      shape.setAttribute("fill", "url(#gold)");
+      shape.setAttribute("stroke", "rgba(255,255,255,.55)");
+      shape.setAttribute("stroke-width", "1.5");
+      star.append(shape);
+      burst.append(star);
+    }
+    sparks.append(burst);
+    if (sparks.childElementCount > 14) sparks.firstElementChild.remove();
+    setTimeout(() => burst.remove(), 1300);
+  }
+  addEventListener("pointerdown", (e) => sparkle(e.clientX, e.clientY), true);
+
+  /* ---------- zoom and pan ---------- */
+  const MAX_ZOOM = 6;
+  let zoom = 1, panX = 0, panY = 0, shown = null;   // shown: the player, once loaded
+
+  // keep the picture on screen: centred while small, edge to edge once larger
+  function limit(pan, size, start, length) {
+    if (length * zoom <= size) return (size - length * zoom) / 2 - start * zoom;
+    return Math.min(-start * zoom, Math.max(size - (start + length) * zoom, pan));
+  }
+
+  const phone = matchMedia("(max-width: 640px), (max-height: 500px)");
+
+  function apply() {
+    // on phones the picture stops where the button bar starts
+    viewport.style.bottom = phone.matches && !nav.hidden ? nav.offsetHeight + "px" : "";
+    const W = viewport.clientWidth, H = viewport.clientHeight;
+    const fit = Math.min(W / (canvas.width || 1), H / (canvas.height || 1));
+    const w = canvas.width * fit, h = canvas.height * fit;
+    if (zoom <= 1.001) {
+      zoom = 1; panX = panY = 0;
+    } else {
+      panX = limit(panX, W, (W - w) / 2, w);
+      panY = limit(panY, H, H - h, h);
+    }
+    if (shown) shown.fit(w * zoom * (window.devicePixelRatio || 1));
+    canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    viewport.classList.toggle("pannable", zoom > 1);
+    $("zoom-reset").textContent = Math.round(zoom * 100) + "%";
+  }
+
+  function zoomTo(value, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
+    const next = Math.min(MAX_ZOOM, Math.max(1, value));
+    panX = x - (x - panX) * next / zoom;
+    panY = y - (y - panY) * next / zoom;
+    zoom = next;
+    apply();
+  }
+
+  const fingers = new Map();
+  const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const middle = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+
+  viewport.addEventListener("pointerdown", (e) => {
+    viewport.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  viewport.addEventListener("pointermove", (e) => {
+    const finger = fingers.get(e.pointerId);
+    if (!finger) return;
+    const before = fingers.size === 2 ? { gap: gap(), mid: middle() } : null;
+    const dx = e.clientX - finger.x, dy = e.clientY - finger.y;
+    finger.x = e.clientX;
+    finger.y = e.clientY;
+    if (before) {                       // pinch: zoom around the fingers and follow them
+      const mid = middle(), box = viewport.getBoundingClientRect();
+      panX += mid.x - before.mid.x;
+      panY += mid.y - before.mid.y;
+      zoomTo(zoom * gap() / Math.max(before.gap, 1), mid.x - box.left, mid.y - box.top);
+    } else if (fingers.size === 1 && zoom > 1) {
+      viewport.classList.add("panning");
+      panX += dx;
+      panY += dy;
+      apply();
+    }
+  });
+  const release = (e) => { fingers.delete(e.pointerId); viewport.classList.remove("panning"); };
+  viewport.addEventListener("pointerup", release);
+  viewport.addEventListener("pointercancel", release);
+  viewport.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const box = viewport.getBoundingClientRect();
+    zoomTo(zoom * Math.exp(-e.deltaY * 0.0016), e.clientX - box.left, e.clientY - box.top);
+  }, { passive: false });
+  addEventListener("resize", apply);
+
+  $("zoom-in").onclick = () => zoomTo(zoom * 1.35);
+  $("zoom-out").onclick = () => zoomTo(zoom / 1.35);
+  $("zoom-reset").onclick = () => zoomTo(1);
+
+  /* ---------- portrait ---------- */
+  const LOCK = window.PORTRAIT_LOCKED;   // the encrypted picture; PORTRAIT_DATA only in a studio export
+  if (!LOCK && !window.PORTRAIT_DATA) {
+    return fail("portrait-data.locked.js is missing. Create it with: python build_standalone.py, then python lock_data.py CODE");
+  }
+  if (LOCK && !(window.crypto && crypto.subtle)) {
+    return fail("This page can only be unlocked on a secure (https) link. Please open the link again.");
+  }
+  let player = null;
+  async function prepare(text) {
+    player = new Portrait.PortraitPlayer(canvas);
+    player.load(await Portrait.decodeEmbedded(text));
+    shown = player;
+    apply();
+    player.showBlank();
+  }
+
+  /* ---------- opening screen and music ---------- */
+  let opened = false;
+  const sound = (on) => {
+    if (on) on = Music.play();
+    else Music.pause();
+    music.setAttribute("aria-pressed", on);
+  };
+  /* ---------- the letter ---------- */
+  const words = $("words"), letter = $("letter");
+  let written = false;
+  const write = (text) => {
+    letter.firstElementChild.replaceChildren(...text.replace(/\r/g, "").split(/\n\s*\n/).map((part) => {
+      const p = document.createElement("p");
+      p.textContent = part;
+      return p;
+    }));
+    written = true;
+  };
+  const read = (show) => {
+    letter.hidden = !show;
+    words.setAttribute("aria-expanded", show);
+    if (show) { letter.scrollTop = 0; letter.focus(); }
+  };
+  words.onclick = () => read(letter.hidden);
+  const open = () => {
+    if (opened) return;
+    opened = true;
+    document.body.classList.add("open");
+    intro.classList.add("gone");
+    nav.hidden = music.hidden = false;
+    words.hidden = !written;
+    apply();
+    player.start();
+  };
+
+  // petals floating down on a breeze, on the lock screen and behind the portrait
+  const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
+  function floatPetals(box) {
+    const count = Math.max(13, Math.min(28, Math.round(innerWidth / 36)));
+    const turn = [...Array(count).keys()].sort(() => Math.random() - 0.5);   // who falls when
+    for (let i = 0; i < count; i++) {
+      const far = Math.random() < 0.3, size = far ? rnd(10, 17) : rnd(18, 30), dur = rnd(18, 28);
+      const petal = document.createElement("span");
+      petal.className = "petal" + (far ? " far" : "");
+      petal.style.left = ((i + rnd(0.1, 0.9)) / count) * 100 - 6 + "%";
+      petal.style.setProperty("--d", dur + "s");
+      petal.style.setProperty("--delay", -((turn[i] + Math.random() * 0.35) / count) * dur + "s");
+      [1, 2, 3, 4].forEach((k) => petal.style.setProperty("--x" + k, k * 30 + (k % 2 ? 1 : -1) * rnd(25, 55) + "px"));
+      const art = document.createElementNS(SVG, "svg");
+      art.setAttribute("viewBox", "0 0 100 100");
+      art.setAttribute("width", size);
+      art.setAttribute("height", size);
+      art.style.opacity = far ? 0.55 : 1;
+      art.style.setProperty("--r", rnd(-60, 60) + "deg");
+      art.style.setProperty("--fd", rnd(3.6, 6.8) + "s");
+      art.style.setProperty("--fdelay", -rnd(0, 6) + "s");
+      const shape = document.createElementNS(SVG, "use");
+      shape.setAttribute("href", "#" + ["pa", "pb", "pc"][Math.floor(Math.random() * 3)]);
+      art.append(shape);
+      petal.append(art);
+      box.append(petal);
+    }
+  }
+  floatPetals($("petals"));
+  floatPetals($("bgpetals"));
+  floatPetals($("letterpetals"));
+
+  const dots = $("dots"), field = $("codein"), hint = $("hint");
+  const PROMPT = matchMedia("(pointer: coarse)").matches ? "tap, then type your code" : "type your secret code";
+  let code = "", busy = false;
+
+  if (!LOCK) {                       // a studio export carries the picture openly: just tap
+    dots.hidden = true;
+    try { await prepare(window.PORTRAIT_DATA); } catch (error) { return fail("Could not open the portrait: " + error.message); }
+    hint.textContent = "tap to open";
+    intro.classList.add("tap");
+    intro.onclick = () => { sound(true); open(); };
+  } else {
+    hint.textContent = PROMPT;
+    const paint = () => [...dots.children].forEach((d, i) => d.classList.toggle("on", i < code.length));
+    const b64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+    async function decrypt(pin) {
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(LOCK.s), iterations: LOCK.n, hash: "SHA-256" },
+                                                base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      const unseal = async (iv, data) =>
+        new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(iv) }, key, b64(data)));
+      try {
+        const picture = await unseal(LOCK.i, LOCK.d);
+        if (LOCK.l) write(await unseal(LOCK.li, LOCK.l));
+        return picture;
+      } catch (error) {
+        return null;                 // wrong code: the tag does not match
+      }
+    }
+    async function enter(pin) {
+      busy = true;
+      sound(true);                   // inside the tap, so the browser allows the music; it fades in slowly
+      hint.textContent = "opening";
+      const text = await decrypt(pin);
+      if (!text) {
+        sound(false);
+        dots.classList.add("bad");
+        hint.classList.add("bad");
+        hint.textContent = "not quite, try again";
+        setTimeout(() => {
+          dots.classList.remove("bad");
+          hint.classList.remove("bad");
+          hint.textContent = PROMPT;
+          code = "";
+          field.value = "";
+          paint();
+          busy = false;
+        }, 900);
+        return;
+      }
+      try { await prepare(text); } catch (error) { return fail("Could not open the portrait: " + error.message); }
+      hint.classList.add("good");
+      hint.textContent = "welcome \u273f";
+      setTimeout(open, 500);
+    }
+    // the keyboard types into a hidden field; on a phone, tapping the screen opens the number keyboard
+    field.addEventListener("input", () => {
+      field.value = field.value.replace(/\D/g, "").slice(0, 4);
+      if (busy || opened) { field.value = code; return; }
+      code = field.value;
+      paint();
+      if (code.length === 4) enter(code);
+    });
+    const focusField = () => { if (!busy && !opened) field.focus({ preventScroll: true }); };
+    intro.addEventListener("pointerdown", focusField);
+    addEventListener("keydown", () => { if (document.activeElement !== field) focusField(); });
+    field.addEventListener("blur", () => setTimeout(focusField, 50));
+    focusField();
+  }
+  setTimeout(() => Music.prepare(), 60);
+  music.onclick = () => sound(music.getAttribute("aria-pressed") !== "true");
+  // stay quiet while the page is in the background
+  document.addEventListener("visibilitychange", () => {
+    if (music.getAttribute("aria-pressed") !== "true") return;
+    if (document.hidden) Music.pause();
+    else Music.play();
+  });
+
+  $("replay").onclick = () => player.start();
+  $("color").onclick = () => {
+    $("color").setAttribute("aria-pressed", !player.color);
+    player.setStyle("color", !player.color);
+  };
+  // the name and the 0/1 digits share one layer: turning one on turns the other off
+  const letters = (mode) => {
+    const next = player.typography === mode ? false : mode;
+    player.setStyle("typography", next);
+    $("typography").setAttribute("aria-pressed", next === true);
+    $("binary").setAttribute("aria-pressed", next === "binary");
+  };
+  $("typography").onclick = () => letters(true);
+  $("binary").onclick = () => letters("binary");
+  addEventListener("keydown", (e) => {
+    if (!letter.hidden) { if (e.key === "Escape") read(false); return; }
+    const action = { r: "replay", c: "color", t: "typography", b: "binary", "+": "zoom-in", "=": "zoom-in",
+                     "-": "zoom-out", 0: "zoom-reset" }[e.key];
+    if (opened && action && !e.ctrlKey && !e.metaKey) $(action).click();
+  });
+})();
+</script>
+</body>
+</html>
